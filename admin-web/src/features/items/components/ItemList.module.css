@@ -32,6 +32,61 @@
   border-color: var(--accent);
 }
 
+/* 编辑按钮：复用详情按钮的基础样式（composes），保持操作列视觉统一 */
+.editButton {
+  composes: detailButton;
+  margin-left: 8px;
+}
+
+/* 删除按钮：使用红色系提示危险操作，与详情/编辑按钮区分 */
+.deleteButton {
+  composes: detailButton;
+  margin-left: 8px;
+  color: #d64545;
+  background: rgba(214, 69, 69, 0.1);
+  border-color: rgba(214, 69, 69, 0.5);
+}
+
+.deleteButton:hover {
+  border-color: #d64545;
+}
+
+.deleteButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* 状态列：可点击切换，启用用绿色、禁用用红色，方便一眼区分 */
+.statusEnabled,
+.statusDisabled {
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+.statusEnabled {
+  color: #2f9e44;
+}
+
+.statusDisabled {
+  color: #d64545;
+}
+
+.statusEnabled:hover,
+.statusDisabled:hover {
+  text-decoration: underline;
+}
+
+.statusEnabled:disabled,
+.statusDisabled:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
 .empty {
   padding: 40px 0;
   text-align: center;

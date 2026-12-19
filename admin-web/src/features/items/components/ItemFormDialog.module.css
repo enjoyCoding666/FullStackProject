@@ -1,0 +1,111 @@
+/* 遮罩层：覆盖整个视口，半透明背景 + 弹窗居中 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* 弹窗主体 */
+.dialog {
+  width: 480px;
+  max-width: calc(100vw - 32px);
+  padding: 20px 24px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.title {
+  margin: 0 0 16px;
+  font-size: 20px;
+  color: var(--text-h);
+}
+
+/* 表单字段：纵向排列的标签、控件与错误提示 */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 12px;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--text-h);
+}
+
+.input,
+.textarea {
+  padding: 8px 10px;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.input:focus,
+.textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.textarea {
+  resize: vertical;
+}
+
+/* 字段级与表单级错误提示，颜色与页面错误状态保持一致 */
+.fieldError,
+.formError {
+  margin: 0;
+  font-size: 14px;
+  color: #d64545;
+}
+
+.formError {
+  margin-bottom: 12px;
+}
+
+/* 底部按钮区：右对齐 */
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.cancelButton {
+  padding: 6px 16px;
+  font: inherit;
+  color: var(--text-h);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* 保存按钮：使用主题强调色，风格与列表操作按钮统一 */
+.saveButton {
+  padding: 6px 16px;
+  font: inherit;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.saveButton:hover {
+  border-color: var(--accent);
+}
+
+.cancelButton:disabled,
+.saveButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

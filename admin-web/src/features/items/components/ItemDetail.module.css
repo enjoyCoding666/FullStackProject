@@ -1,5 +1,20 @@
+/* 遮罩层：覆盖整个视口，半透明背景 + 弹窗居中 */
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.45);
+}
+
+/* 弹窗主体 */
 .panel {
+  width: 480px;
+  max-width: calc(100vw - 32px);
   padding: 20px 24px;
+  background: var(--bg);
   border: 1px solid var(--border);
   border-radius: 8px;
 }
