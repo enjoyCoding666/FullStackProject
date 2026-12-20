@@ -22,25 +22,29 @@ FullStackProject/
 
 ### 1. admin-web — React + TypeScript 前端项目
 
-基于 React 19、TypeScript、Vite 和 ESLint 的前端示例项目，样式使用 CSS Modules，没有引入路由、状态管理库和 UI 组件库。采用按业务模块划分（Feature-based）的目录结构，以一个「数据列表」页面演示了完整的增删改查（CRUD）：列表展示、查看详情、新增、编辑、删除、启用 / 禁用状态切换，并覆盖了加载中、加载失败、空数据、表单校验、提交失败、防重复提交、删除二次确认等常见状态的处理。
+基于 React 19、TypeScript、Vite 和 ESLint 的前端示例项目，样式使用 CSS Modules，没有引入路由、状态管理库和 UI 组件库。采用按业务模块划分（Feature-based）的目录结构，数据来自同级目录下的后端项目 `FullStackProject-Python`。页面以一个「数据列表」演示了完整的增删改查（CRUD）：分页列表、查看详情、新增、编辑、删除、启用 / 禁用状态切换，并覆盖了加载中、加载失败重试、空数据、表单校验、展示后端错误原因、防重复提交、删除二次确认等常见状态的处理。
 
-**涉及的 React 知识点**：函数式组件与 Props、`useState` / `useEffect`、受控表单、组件拆分与复用、CSS Modules。
+**涉及的 React 知识点**：函数式组件与 Props、`useState` / `useEffect`、自定义 Hook、受控表单、组件拆分与复用、CSS Modules。
 
 **目录结构**
 
 ```text
 admin-web/
 ├── src/
+│   ├── api/
+│   │   └── http.ts              # 统一 HTTP 请求封装：地址前缀、超时、状态码检查、错误解析
 │   ├── features/
 │   │   └── items/
-│   │       ├── api/              # 模块接口（增删改查，当前用 localStorage 模拟）
-│   │       ├── components/       # 列表、详情、新增 / 编辑表单弹窗
+│   │       ├── api/              # 模块接口（增删改查，调用后端 /api/v1/products）
+│   │       ├── components/       # 列表、分页条、详情、新增 / 编辑表单弹窗
+│   │       ├── hooks/            # useItemList：列表的分页请求、加载状态和错误状态
 │   │       ├── types/            # 模块类型定义
 │   │       ├── ItemPage.tsx      # 业务页面
 │   │       └── ItemPage.module.css
 │   ├── App.tsx                   # 应用根组件
 │   ├── main.tsx                  # 启动入口
 │   └── index.css                 # 全局样式
+├── .env.example                 # 环境变量模板（后端地址）
 ├── index.html
 ├── vite.config.ts
 ├── eslint.config.js
@@ -56,7 +60,7 @@ cd admin-web
 # 安装依赖
 npm install
 
-# 启动开发环境（默认 http://localhost:5173）
+# 启动开发环境（默认 http://localhost:5173；需要先启动后端，见下方「后端接口」）
 npm run dev
 
 # 代码规范检查
@@ -73,37 +77,54 @@ npm run preview
 
 | 功能 | 说明 |
 | --- | --- |
-| 列表展示 | 以表格展示 ID、名称、备注、状态，没有数据时显示「暂无数据」 |
-| 查看详情 | 点击「详情」，弹窗展示这条数据的完整内容 |
-| 新增 | 点击「新增」打开表单弹窗，保存成功后追加到列表末尾 |
+| 列表展示 | 以表格展示 ID、名称、备注、状态，每页 10 条，底部显示总条数并可上一页 / 下一页，没有数据时显示「暂无数据」 |
+| 查看详情 | 点击「详情」，弹窗展示这条数据的完整内容，包括创建时间和更新时间 |
+| 新增 | 点击「新增」打开表单弹窗，保存成功后跳转到列表的最后一页（新数据排在最后） |
 | 编辑 | 点击「编辑」打开表单弹窗并回填当前行的内容，保存成功后同步更新列表和详情 |
-| 删除 | 点击「删除」先弹出确认框，确认后从列表中移除 |
-| 状态切换 | 点击列表中的状态，在「启用 / 禁用」之间切换 |
+| 删除 | 点击「删除」先弹出确认框，确认后重新加载当前页；删掉的是当前页最后一条时自动退回上一页 |
+| 状态切换 | 点击列表中的状态，在「启用 / 禁用」之间切换，只向后端提交状态字段 |
+| 错误提示 | 名称重复等错误直接展示后端返回的原因；后端未启动、请求超时、加载失败（可重试）都有对应的提示 |
 
 **核心文件**
 
 | 文件 | 职责 |
 | --- | --- |
-| `features/items/ItemPage.tsx` | 页面组件，负责组织业务流程：加载数据，维护列表、详情、弹窗等状态，处理增删改的结果 |
+| `src/api/http.ts` | 统一 HTTP 请求封装：拼接后端地址、设置超时、检查状态码、把后端的统一错误结构转换成 `ApiError` |
+| `features/items/ItemPage.tsx` | 页面组件，负责组织业务流程：维护详情、弹窗等状态，处理增删改的结果 |
+| `features/items/hooks/useItemList.ts` | 自定义 Hook，负责列表的分页请求、加载状态、错误状态和翻页 |
 | `features/items/components/ItemList.tsx` | 列表组件，负责表格展示和操作按钮，点击事件通过 Props 回调交给页面组件处理 |
+| `features/items/components/ItemPagination.tsx` | 分页条组件，展示总条数和页码，点击事件通过 Props 回调交给页面组件处理 |
 | `features/items/components/ItemDetail.tsx` | 详情弹窗 |
-| `features/items/components/ItemFormDialog.tsx` | 新增 / 编辑共用的表单弹窗，内部维护一份表单草稿，负责必填校验和防重复提交 |
-| `features/items/api/itemApi.ts` | 模块接口：`getItemList` / `createItem` / `updateItem` / `deleteItem` |
-| `features/items/types/item.ts` | 类型定义：`Item`（列表数据项）、`ItemDraft`（新增 / 编辑时可填写的字段）、`ItemStatus`（启用 / 禁用） |
+| `features/items/components/ItemFormDialog.tsx` | 新增 / 编辑共用的表单弹窗，内部维护一份表单草稿，负责必填校验、长度限制和防重复提交 |
+| `features/items/api/itemApi.ts` | 模块接口：`getItemList` / `createItem` / `updateItem` / `deleteItem`，负责调用后端的产品接口，并在后端数据结构和页面使用的类型之间转换 |
+| `features/items/types/item.ts` | 类型定义：`Item`（数据项）、`ItemDraft`（新增 / 编辑时可填写的字段）、`ItemUpdate`（更新时可修改的字段）、`ItemStatus`（启用 / 禁用）、`ItemListQuery` / `ItemPageResult`（分页查询的参数和结果） |
 
-**数据存储**
+**后端接口**
 
-当前没有真实后端，接口层用浏览器的 `localStorage` 模拟数据库（存储键为 `admin-web:items`），并用 `setTimeout` 模拟 400 ~ 800ms 的网络延迟。首次打开页面时会写入 5 条示例数据，之后新增、编辑、删除的数据在刷新页面后仍然保留。
+数据来自后端项目 `FullStackProject-Python`（FastAPI + MySQL），页面只通过 `itemApi.ts` 导出的四个接口函数访问后端：
 
-想恢复成初始的示例数据，在浏览器开发者工具的控制台执行下面的语句后刷新页面：
+| 页面功能 | 接口 |
+| --- | --- |
+| 列表（分页） | `GET /api/v1/products?page=1&size=10` |
+| 新增 | `POST /api/v1/products` |
+| 编辑、状态切换 | `PUT /api/v1/products/{id}`，只传要修改的字段 |
+| 删除 | `DELETE /api/v1/products/{id}` |
 
-```js
-localStorage.removeItem('admin-web:items')
+接口的请求参数、响应结构见后端项目的 README。联调前先启动后端（默认监听 `http://127.0.0.1:8000`）：
+
+```bash
+cd ../FullStackProject-Python
+uv run uvicorn app.main:app --reload
 ```
 
-**接入真实后端**
+后端地址默认是 `http://127.0.0.1:8000`，可以在 `admin-web/.env` 中通过 `VITE_API_BASE_URL` 修改（模板见 `admin-web/.env.example`）。开发环境下页面从 `http://localhost:5173` 直接跨域访问后端，由后端的 CORS 配置放行。
 
-页面只通过 `itemApi.ts` 导出的四个接口函数访问数据。接入真实后端时，只需把这些函数的函数体替换成真实的 `fetch` 请求（每个函数的注释里都给出了示例写法），其余代码不需要改动。
+后端的数据结构和页面内部使用的类型有两处差异，都只在 `itemApi.ts` 中转换，组件不需要关心：
+
+- 状态：后端是数字（1-启用，0-禁用），页面内部是 `'enabled'` / `'disabled'`；
+- 字段命名：后端是下划线命名（`create_time`），页面内部是小驼峰（`createTime`）。
+
+后端接口或字段有变化时，只需要修改 `itemApi.ts`（含其中的转换函数）和 `types/item.ts`，其余代码不需要改动。
 
 组件拆分、Hooks 使用、API 分层、命名、样式等编码规范见 [admin-web/AGENTS.md](admin-web/AGENTS.md)。
 

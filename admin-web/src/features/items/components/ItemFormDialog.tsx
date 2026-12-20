@@ -1,5 +1,12 @@
 import { useState, type FormEvent } from 'react'
-import type { Item, ItemDraft, ItemStatus } from '../types/item'
+import { getApiErrorMessage } from '../../../api/http'
+import {
+  ITEM_NAME_MAX_LENGTH,
+  ITEM_REMARK_MAX_LENGTH,
+  type Item,
+  type ItemDraft,
+  type ItemStatus,
+} from '../types/item'
 import styles from './ItemFormDialog.module.css'
 
 /** 通用数据项表单弹窗的组件入参 */
@@ -65,8 +72,9 @@ export function ItemFormDialog({
         status,
       })
       onSaved(saved)
-    } catch {
-      setSubmitError('保存失败，请稍后重试')
+    } catch (error) {
+      // 优先展示后端返回的错误原因（例如名称已被占用），没有时使用通用提示
+      setSubmitError(getApiErrorMessage(error, '保存失败，请稍后重试'))
       setSubmitting(false)
     }
   }
@@ -84,6 +92,8 @@ export function ItemFormDialog({
               id="item-form-name"
               className={styles.input}
               type="text"
+              // 长度限制与后端保持一致，避免超长的内容提交后才被后端拒绝
+              maxLength={ITEM_NAME_MAX_LENGTH}
               value={name}
               onChange={(event) => setName(event.target.value)}
             />
@@ -94,11 +104,12 @@ export function ItemFormDialog({
             <label className={styles.label} htmlFor="item-form-remark">
               备注
             </label>
-            <textarea
-              id="item-form-remark"
-              className={styles.textarea}
-              rows={3}
-              value={remark}
+              <textarea
+                id="item-form-remark"
+                className={styles.textarea}
+                rows={3}
+                maxLength={ITEM_REMARK_MAX_LENGTH}
+                value={remark}
               onChange={(event) => setRemark(event.target.value)}
             />
           </div>

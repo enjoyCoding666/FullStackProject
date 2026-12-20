@@ -1,15 +1,18 @@
-import { useEffect, useState } from 'react'
-import { createItem, deleteItem, getItemList, updateItem } from './api/itemApi'
+import { useState } from 'react'
+import { getApiErrorMessage } from '../../api/http'
+import { createItem, deleteItem, updateItem } from './api/itemApi'
 import { ItemDetail } from './components/ItemDetail'
 import { ItemFormDialog } from './components/ItemFormDialog'
 import { ItemList } from './components/ItemList'
+import { ItemPagination } from './components/ItemPagination'
+import { useItemList } from './hooks/useItemList'
 import type { Item } from './types/item'
 import styles from './ItemPage.module.css'
 
 export function ItemPage() {
-  const [items, setItems] = useState<Item[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  // 列表数据、分页、加载状态和错误状态统一由 useItemList 管理
+  const { items, total, page, pageSize, loading, error, changePage, reload, replaceItem } =
+    useItemList()
   const [selectedItem, setSelectedItem] = useState<Item | null>(null)
   // 当前正在编辑的数据项：非空时渲染编辑弹窗
   const [editingItem, setEditingItem] = useState<Item | null>(null)
@@ -22,48 +25,37 @@ export function ItemPage() {
   // 删除 / 切换状态等操作失败时的提示
   const [actionError, setActionError] = useState<string | null>(null)
 
-  useEffect(() => {
-    // ignore 用于在组件卸载后阻止继续更新状态，避免内存泄漏警告
-    let ignore = false
-
-    async function load() {
-      try {
-        const data = await getItemList()
-        if (!ignore) {
-          setItems(data)
-        }
-      } catch {
-        if (!ignore) {
-          setError('加载数据失败，请稍后重试')
-        }
-      } finally {
-        if (!ignore) {
-          setLoading(false)
-        }
-      }
-    }
-
-    load()
-
-    return () => {
-      ignore = true
-    }
-  }, [])
-
-  if (loading) {
+  // 第一次进入页面、还没有任何数据时展示加载状态；翻页时保留当前内容，避免整页闪烁
+  if (loading && items.length === 0) {
     return <p className={styles.status}>加载中...</p>
   }
 
   if (error) {
-    return <p className={styles.statusError}>{error}</p>
+    return (
+      <p className={styles.statusError}>
+        {error}
+        {/* 提供重试入口，避免加载失败后只能刷新整个页面 */}
+        <button type="button" className={styles.retryButton} onClick={reload}>
+          重试
+        </button>
+      </p>
+    )
   }
 
   /**
-   * 新增保存成功：把接口返回的最新数据追加到列表末尾，并关闭新增弹窗。
+   * 新增保存成功：关闭新增弹窗。
+   * 后端按 id 升序返回，新记录排在列表最后，因此跳到最后一页，
+   * 保证用户能马上看到刚新增的数据；已经在最后一页时直接刷新当前页。
    */
-  const handleItemCreated = (created: Item) => {
-    setItems((prevItems) => [...prevItems, created])
+  const handleItemCreated = () => {
     setCreating(false)
+    // 新增成功后总条数加一，据此算出新的最后一页
+    const lastPage = Math.max(1, Math.ceil((total + 1) / pageSize))
+    if (page === lastPage) {
+      reload()
+    } else {
+      changePage(lastPage)
+    }
   }
 
   /**
@@ -72,18 +64,14 @@ export function ItemPage() {
    * 最后关闭编辑弹窗。
    */
   const handleItemUpdated = (updated: Item) => {
-    setItems((prevItems) =>
-      prevItems.map((item) => (item.id === updated.id ? updated : item))
-    )
-    setSelectedItem((prevItem) =>
-      prevItem && prevItem.id === updated.id ? updated : prevItem
-    )
+    replaceItem(updated)
+    setSelectedItem((prevItem) => (prevItem && prevItem.id === updated.id ? updated : prevItem))
     setEditingItem(null)
   }
 
   /**
    * 删除数据项：删除是不可逆操作，先弹确认框；
-   * 确认后调用接口，成功后从列表移除，若详情面板展示的正是这条数据也一并关闭。
+   * 确认后调用接口，成功后重新请求当前页，若详情面板展示的正是这条数据也一并关闭。
    */
   const handleDelete = async (item: Item) => {
     const confirmed = window.confirm(`确定要删除「${item.name}」吗？`)
@@ -95,12 +83,15 @@ export function ItemPage() {
     setDeletingId(item.id)
     try {
       await deleteItem(item.id)
-      setItems((prevItems) => prevItems.filter((prev) => prev.id !== item.id))
-      setSelectedItem((prevItem) =>
-        prevItem && prevItem.id === item.id ? null : prevItem
-      )
-    } catch {
-      setActionError('删除失败，请稍后重试')
+      setSelectedItem((prevItem) => (prevItem && prevItem.id === item.id ? null : prevItem))
+      // 删掉的是当前页最后一条且不是第一页时退回上一页，否则刷新后会停留在一个空页上
+      if (items.length === 1 && page > 1) {
+        changePage(page - 1)
+      } else {
+        reload()
+      }
+    } catch (requestError) {
+      setActionError(getApiErrorMessage(requestError, '删除失败，请稍后重试'))
     } finally {
       setDeletingId(null)
     }
@@ -108,7 +99,7 @@ export function ItemPage() {
 
   /**
    * 切换状态：点击「启用」切换为「禁用」，点击「禁用」切换为「启用」。
-   * 通过 updateItem 只改动 status 字段，成功后同步更新列表和详情面板。
+   * 只把要修改的 status 字段交给 updateItem，成功后同步更新列表和详情面板。
    */
   const handleToggleStatus = async (item: Item) => {
     const nextStatus = item.status === 'enabled' ? 'disabled' : 'enabled'
@@ -116,19 +107,11 @@ export function ItemPage() {
     setActionError(null)
     setTogglingId(item.id)
     try {
-      const updated = await updateItem(item.id, {
-        name: item.name,
-        remark: item.remark,
-        status: nextStatus,
-      })
-      setItems((prevItems) =>
-        prevItems.map((prev) => (prev.id === updated.id ? updated : prev))
-      )
-      setSelectedItem((prevItem) =>
-        prevItem && prevItem.id === updated.id ? updated : prevItem
-      )
-    } catch {
-      setActionError('状态更新失败，请稍后重试')
+      const updated = await updateItem(item.id, { status: nextStatus })
+      replaceItem(updated)
+      setSelectedItem((prevItem) => (prevItem && prevItem.id === updated.id ? updated : prevItem))
+    } catch (requestError) {
+      setActionError(getApiErrorMessage(requestError, '状态更新失败，请稍后重试'))
     } finally {
       setTogglingId(null)
     }
@@ -145,7 +128,7 @@ export function ItemPage() {
           新增
         </button>
       </div>
-      {/* 删除失败时给出提示 */}
+      {/* 删除 / 切换状态失败时给出提示 */}
       {actionError && <p className={styles.statusError}>{actionError}</p>}
       <ItemList
         data={items}
@@ -155,6 +138,13 @@ export function ItemPage() {
         deletingId={deletingId}
         onToggleStatus={handleToggleStatus}
         togglingId={togglingId}
+      />
+      <ItemPagination
+        page={page}
+        pageSize={pageSize}
+        total={total}
+        loading={loading}
+        onChange={changePage}
       />
       {selectedItem && (
         <ItemDetail item={selectedItem} onClose={() => setSelectedItem(null)} />

@@ -33,3 +33,20 @@
 .statusError {
   color: #d64545;
 }
+
+/* 加载失败时的重试按钮：与新增按钮风格统一 */
+.retryButton {
+  margin-left: 12px;
+  padding: 4px 12px;
+  font: inherit;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.retryButton:hover {
+  border-color: var(--accent);
+}
