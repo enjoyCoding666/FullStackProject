@@ -1,0 +1,61 @@
+/* 搜索栏：横向排列，空间不足时自动换行 */
+.searchBar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+/* 单个搜索字段：标签 + 输入框 */
+.field {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.label {
+  font-weight: 600;
+  color: var(--text-h);
+  white-space: nowrap;
+}
+
+.input {
+  padding: 6px 10px;
+  font: inherit;
+  color: var(--text-h);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+/* 搜索按钮：使用主题强调色，与「新增」按钮风格统一 */
+.searchButton {
+  padding: 6px 16px;
+  font: inherit;
+  color: var(--accent);
+  background: var(--accent-bg);
+  border: 1px solid var(--accent-border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+
+.searchButton:hover {
+  border-color: var(--accent);
+}
+
+/* 重置按钮：弱化样式，仅作为搜索栏的辅助操作 */
+.resetButton {
+  padding: 6px 16px;
+  font: inherit;
+  color: var(--text-h);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+}

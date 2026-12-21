@@ -5,14 +5,25 @@ import { ItemDetail } from './components/ItemDetail'
 import { ItemFormDialog } from './components/ItemFormDialog'
 import { ItemList } from './components/ItemList'
 import { ItemPagination } from './components/ItemPagination'
+import { ItemSearchBar } from './components/ItemSearchBar'
 import { useItemList } from './hooks/useItemList'
 import type { Item } from './types/item'
 import styles from './ItemPage.module.css'
 
 export function ItemPage() {
-  // 列表数据、分页、加载状态和错误状态统一由 useItemList 管理
-  const { items, total, page, pageSize, loading, error, changePage, reload, replaceItem } =
-    useItemList()
+  // 列表数据、分页、搜索条件、加载状态和错误状态统一由 useItemList 管理
+  const {
+    items,
+    total,
+    page,
+    pageSize,
+    loading,
+    error,
+    search,
+    changePage,
+    reload,
+    replaceItem,
+  } = useItemList()
   const [selectedItem, setSelectedItem] = useState<Item | null>(null)
   // 当前正在编辑的数据项：非空时渲染编辑弹窗
   const [editingItem, setEditingItem] = useState<Item | null>(null)
@@ -120,6 +131,7 @@ export function ItemPage() {
   return (
     <div className={styles.page}>
       <div className={styles.toolbar}>
+        <ItemSearchBar onSearch={search} />
         <button
           type="button"
           className={styles.addButton}

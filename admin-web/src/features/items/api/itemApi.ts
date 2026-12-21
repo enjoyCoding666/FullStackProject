@@ -128,7 +128,7 @@ function toRequestBody(draft: Partial<ItemDraft>): Record<string, unknown> {
 /**
  * 分页获取数据列表，结果中包含当前页的数据和总条数。
  *
- * 对应接口：GET /api/v1/products?page=1&size=10&status=1&keyword=xxx
+ * 对应接口：GET /api/v1/products?page=1&size=10&status=1&keyword=xxx&remark=yyy
  */
 export async function getItemList(query: ItemListQuery = {}): Promise<ItemPageResult> {
   return parsePage(
@@ -138,6 +138,7 @@ export async function getItemList(query: ItemListQuery = {}): Promise<ItemPageRe
         size: query.size,
         status: query.status === undefined ? undefined : STATUS_VALUE[query.status],
         keyword: query.keyword,
+        remark: query.remarkKeyword,
       },
     }),
   )

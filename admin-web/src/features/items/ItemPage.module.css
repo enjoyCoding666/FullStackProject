@@ -4,10 +4,12 @@
   gap: 24px;
 }
 
-/* 顶部工具栏：放置「新增」等页面级操作 */
+/* 顶部工具栏：左侧放搜索栏，右侧放「新增」等页面级操作 */
 .toolbar {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
 }
 
 /* 新增按钮：使用主题强调色，与列表操作按钮风格统一 */

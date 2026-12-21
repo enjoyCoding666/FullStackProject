@@ -71,6 +71,19 @@ export interface ItemListQuery {
   status?: ItemStatus
   /** 按名称模糊搜索 */
   keyword?: string
+  /** 按备注关键词模糊搜索 */
+  remarkKeyword?: string
+}
+
+/**
+ * 搜索栏提交的查询条件，两个字段都为空时表示不筛选。
+ * 与 ItemListQuery 不同：这里用必填字符串表示用户当前输入，空串等价于“不筛选”。
+ */
+export interface ItemListCriteria {
+  /** 按名称模糊搜索的关键词 */
+  keyword: string
+  /** 按备注关键词模糊搜索的关键词 */
+  remarkKeyword: string
 }
 
 /**
